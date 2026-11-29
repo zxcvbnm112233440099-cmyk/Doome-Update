@@ -1,1 +1,115 @@
-{% extends "base.html" %}{% block content %}<h1>{{'แก้ไขตอน' if episode else 'เพิ่มตอนใหม่'}}</h1><p>{{anime.title}}</p><form class="form-wrap" method="post" enctype="multipart/form-data"><label>เลขตอน *<input name="number" type="number" min="1" required value="{{episode.number if episode else ''}}"></label><label>ชื่อตอน<input name="title" value="{{episode.title if episode else ''}}"></label><label>แหล่งวิดีโอ<select name="source_type" id="sourceType" onchange="toggleSource()"><option value="url" {% if episode and episode.source_type=='url' %}selected{% endif %}>URL วิดีโอ</option><option value="embed" {% if episode and episode.source_type=='embed' %}selected{% endif %}>Embed URL (iframe)</option><option value="upload" {% if episode and episode.source_type=='upload' %}selected{% endif %}>อัปโหลดไฟล์</option></select></label><div id="urlBox"><label>URL วิดีโอ / Embed URL<input name="source" type="url" value="{{episode.source if episode and episode.source_type!='upload' else ''}}" placeholder="https://..."></label><p class="note">URL ต้องเป็นแหล่งที่ได้รับอนุญาตและรองรับการเล่น/ฝัง</p></div><div id="uploadBox"><label>ไฟล์วิดีโอ (MP4, WebM, MOV, M4V)<input type="file" name="video_file" accept="video/mp4,video/webm,video/quicktime,.m4v"></label><p class="note">ขนาดสูงสุดกำหนดผ่าน MAX_UPLOAD_MB; local upload อาจไม่ถาวรบน cloud hosting</p></div><label>สถานะ<select name="status"><option value="published">เผยแพร่</option><option value="draft" {% if episode and episode.status=='draft' %}selected{% endif %}>แบบร่าง</option></select></label><button class="wide">บันทึกตอน</button><a class="button secondary wide" href="{{url_for('episode_list',aid=anime.id)}}">ยกเลิก</a></form><script>function toggleSource(){let t=document.getElementById('sourceType').value;document.getElementById('uploadBox').style.display=t==='upload'?'block':'none';document.getElementById('urlBox').style.display=t==='upload'?'none':'block'}toggleSource()</script>{% endblock %}
+
+{% extends "base.html" %}
+{% block content %}
+
+<h1>{{ 'แก้ไขตอน' if episode else 'เพิ่มตอนใหม่' }}</h1>
+<p>{{ anime.title }}</p>
+
+<form class="form-wrap" method="post" enctype="multipart/form-data">
+
+  <label>เลขตอน *
+    <input name="number" type="number" min="1" required
+      value="{{ episode.number if episode else '' }}">
+  </label>
+
+  <label>ชื่อตอน
+    <input name="title"
+      value="{{ episode.title if episode else '' }}"
+      placeholder="เช่น ตอนที่ 1 เริ่มต้น">
+  </label>
+
+  <label>เลือกวิธีเพิ่มวิดีโอ</label>
+
+  <select name="source_type" id="sourceType" onchange="toggleSource()">
+    <option value="url"
+      {% if episode and episode.source_type == 'url' %}selected{% endif %}>
+      🔗 เพิ่มด้วย URL
+    </option>
+
+    <option value="embed"
+      {% if episode and episode.source_type == 'embed' %}selected{% endif %}>
+      🌐 Embed URL (iframe)
+    </option>
+
+    <option value="upload"
+      {% if episode and episode.source_type == 'upload' %}selected{% endif %}>
+      📤 อัปโหลดวิดีโอจากเครื่อง
+    </option>
+  </select>
+
+  <!-- เพิ่มด้วย URL -->
+  <div id="urlBox">
+    <label>ลิงก์วิดีโอ
+      <input name="source" type="url"
+        value="{{ episode.source if episode and episode.source_type != 'upload' else '' }}"
+        placeholder="https://...">
+    </label>
+    <p class="note">ใส่ URL วิดีโอหรือ Embed URL</p>
+  </div>
+
+  <!-- อัปโหลดวิดีโอ -->
+  <div id="uploadBox" style="display:none;">
+
+    <div style="padding:15px;margin:10px 0;border:2px dashed #888;border-radius:12px;">
+
+      <h3>📤 อัปโหลดวิดีโอจากมือถือหรือคอมพิวเตอร์</h3>
+
+      <p>เลือกไฟล์วิดีโอที่ต้องการนำมาแสดงในเว็บไซต์</p>
+
+      <label>เลือกไฟล์วิดีโอ
+        <input
+          type="file"
+          name="video_file"
+          accept="video/mp4,video/webm,video/quicktime,.m4v">
+      </label>
+
+      <p class="note">
+        รองรับ MP4, WebM, MOV และ M4V
+      </p>
+
+      <p class="note">
+        ขนาดไฟล์สูงสุดขึ้นอยู่กับการตั้งค่า MAX_UPLOAD_MB
+      </p>
+
+    </div>
+
+  </div>
+
+  <label>สถานะ
+    <select name="status">
+      <option value="published"
+        {% if episode and episode.status == 'published' %}selected{% endif %}>
+        เผยแพร่
+      </option>
+
+      <option value="draft"
+        {% if episode and episode.status == 'draft' %}selected{% endif %}>
+        แบบร่าง
+      </option>
+    </select>
+  </label>
+
+  <button class="wide" type="submit">💾 บันทึกตอน</button>
+
+  <a class="button secondary wide"
+    href="{{ url_for('episode_list', aid=anime.id) }}">
+    ยกเลิก
+  </a>
+
+</form>
+
+<script>
+function toggleSource() {
+  const type = document.getElementById('sourceType').value;
+
+  document.getElementById('uploadBox').style.display =
+    type === 'upload' ? 'block' : 'none';
+
+  document.getElementById('urlBox').style.display =
+    type === 'upload' ? 'none' : 'block';
+}
+
+document.addEventListener('DOMContentLoaded', toggleSource);
+</script>
+
+{% endblock %}
