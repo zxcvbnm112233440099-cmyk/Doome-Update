@@ -2,7 +2,7 @@ import os, sqlite3, secrets
 from pathlib import Path
 from functools import wraps
 from urllib.parse import urlparse
-from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
+from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -21,6 +21,12 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 app.config["UPLOAD_FOLDER"] = str(UPLOAD_DIR)
 
 ALLOWED_UPLOADS = {"mp4", "webm", "mov", "m4v"}
+ALLOWED_IMAGES = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+}
 
 def db():
     conn = sqlite3.connect(DB_PATH)
@@ -265,16 +271,24 @@ def episode_edit(eid):
     if request.method=="POST":
         source_type=request.form.get("source_type","url")
         source=request.form.get("source","").strip()
-        if source_type=="upload" and request.files.get("video_file") and request.files["video_file"].filename:
-            f=request.files["video_file"]
-            ext=f.filename.rsplit(".",1)[-1].lower() if "." in f.filename else ""
-            if ext not in ALLOWED_UPLOADS:
-                flash("ไฟล์ไม่รองรับ","error")
-                return render_template("admin/episode_form.html", anime=a, episode=ep)
-            name=f"{secrets.token_hex(8)}_{secure_filename(f.filename)}"
-            f.save(UPLOAD_DIR/name)
-            source=url_for("uploaded_video", filename=name)
-        elif source_type!="upload" and not valid_video_url(source):
+        new_file=request.files.get("video_file")
+        if source_type=="upload":
+            if new_file and new_file.filename:
+                ext=new_file.filename.rsplit(".",1)[-1].lower() if "." in new_file.filename else ""
+                if ext not in ALLOWED_UPLOADS:
+                    flash("ไฟล์ไม่รองรับ","error")
+                    return render_template("admin/episode_form.html", anime=a, episode=ep)
+                name=f"{secrets.token_hex(8)}_{secure_filename(new_file.filename)}"
+                new_file.save(UPLOAD_DIR/name)
+                source=url_for("uploaded_video", filename=name)
+            else:
+                # ไม่ได้เลือกไฟล์ใหม่: ใช้วิดีโออัปโหลดเดิมต่อ
+                if ep["source_type"]=="upload" and ep["source"]:
+                    source=ep["source"]
+                else:
+                    flash("เลือกไฟล์วิดีโอก่อน","error")
+                    return render_template("admin/episode_form.html", anime=a, episode=ep)
+        elif not valid_video_url(source):
             flash("URL ไม่ถูกต้อง","error")
             return render_template("admin/episode_form.html", anime=a, episode=ep)
         with db() as c:
@@ -303,6 +317,20 @@ def uploaded_video(filename):
     # Local uploads are for development/small deployments. Use persistent object storage in production.
     from flask import send_from_directory
     return send_from_directory(UPLOAD_DIR, filename)
+
+@app.route("/admin/upload-image", methods=["POST"])
+@admin_required
+def upload_image():
+    f = request.files.get("image")
+    if not f or not f.filename:
+        return jsonify(error="ไม่พบไฟล์รูปภาพ"), 400
+    ext = ALLOWED_IMAGES.get((f.mimetype or "").lower())
+    if not ext:
+        return jsonify(error="รองรับเฉพาะ JPG, PNG, WebP และ GIF"), 400
+    name = f"img_{secrets.token_hex(8)}.{ext}"
+    f.save(UPLOAD_DIR / name)
+    log(f"อัปโหลดรูป {name}")
+    return jsonify(url=url_for("uploaded_video", filename=name))
 
 @app.route("/admin/settings", methods=["GET","POST"])
 @admin_required
