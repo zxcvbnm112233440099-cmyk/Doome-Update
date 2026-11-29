@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<section class="hero"><span class="tag">DONGHUA & ANIME</span><h1>ดูเมะอัพล่าสุด</h1><p>รวมอนิเมะอัปเดตใหม่ ดูง่าย ค้นหาสะดวก</p>
+<form class="search" action="/" method="get"><input name="q" value="{{query}}" placeholder="ค้นหาชื่ออนิเมะ..."><button>ค้นหา</button></form></section>
+<section><div class="section-title"><h2>{{ 'ผลการค้นหา' if query else 'อนิเมะทั้งหมด' }}</h2><span>{{anime|length}} เรื่อง</span></div>
+<div class="grid">{% for a in anime %}<a class="card" href="{{url_for('anime_detail',aid=a.id)}}"><img src="{{a.cover or 'https://placehold.co/360x500?text=Anime'}}" alt="{{a.title}}" loading="lazy"><div class="cardbody"><strong>{{a.title}}</strong><small>{{a.category or 'อนิเมะ'}} · อัปเดตล่าสุด</small></div></a>{% else %}<p class="empty">ยังไม่มีอนิเมะ{% if query %}ที่ตรงกับคำค้น{% endif %}</p>{% endfor %}</div></section>
+<section id="latest"><div class="section-title"><h2>ตอนอัปเดตล่าสุด</h2></div><div class="episode-grid">{% for ep in latest %}<a class="episode-card" href="{{url_for('watch',episode_id=ep.id)}}"><img src="{{ep.cover or 'https://placehold.co/160x220?text=Anime'}}"><div><b>{{ep.anime_title}}</b><small>ตอนที่ {{ep.number}}{% if ep.title %} · {{ep.title}}{% endif %}</small></div></a>{% else %}<p class="empty">ยังไม่มีตอนที่เผยแพร่</p>{% endfor %}</div></section>{% endblock %}

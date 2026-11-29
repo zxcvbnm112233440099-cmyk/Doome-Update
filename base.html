@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ site_name }}</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head>
+<body><header class="top"><a class="brand" href="{{ url_for('home') }}">🎬 {{ site_name }}</a>
+<nav><a href="{{ url_for('home') }}">หน้าแรก</a><a href="{{ url_for('home') }}#latest">อัปเดตล่าสุด</a>
+{% if admin_name %}<a href="{{ url_for('dashboard') }}">หลังบ้าน</a><a href="{{ url_for('admin_logout') }}">ออกจากระบบ</a>{% else %}<a href="{{ url_for('admin_login') }}">แอดมิน</a>{% endif %}</nav></header>
+<main class="container">{% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}{% for category,message in messages %}<div class="flash {{category}}">{{message}}</div>{% endfor %}{% endif %}{% endwith %}{% block content %}{% endblock %}</main>
+<footer>© {{ site_name }} · ดูง่าย ค้นหาสะดวก</footer></body></html>
